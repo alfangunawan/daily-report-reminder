@@ -18,6 +18,7 @@ async function main() {
       logger.info('QR code generated — scan with WhatsApp');
     },
     (msg) => {
+      logger.info('Incoming message from JID: %s', msg.key.remoteJid);
       if (!isGroupMessage(msg)) return;
 
       const text = getMessageText(msg);

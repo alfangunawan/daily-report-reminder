@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const config = {
-  adminNumber: process.env.ADMIN_NUMBER,
+  adminNumbers: (process.env.ADMIN_NUMBERS || '').split(',').map(n => n.trim()).filter(Boolean),
   groupId: process.env.GROUP_ID,
   dbPath: process.env.DB_PATH || './data/bot.db',
   logLevel: process.env.LOG_LEVEL || 'info',
