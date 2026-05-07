@@ -1,19 +1,29 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 const logger = require('../utils/logger');
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), 'data', 'bot.db');
 
 function initDatabase() {
+  const dataDir = path.dirname(DB_PATH);
+  fs.mkdirSync(dataDir, { recursive: true });
+
   const db = new Database(DB_PATH);
-  db.pragma('journal_mode = WAL');
+
+  const journalMode = db.pragma('journal_mode = WAL', { simple: true });
+  if (journalMode !== 'wal') {
+    logger.warn('Failed to enable WAL mode. Current mode: %s', journalMode);
+  }
+
+  db.pragma('foreign_keys = ON');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS members (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       wa_number TEXT NOT NULL UNIQUE,
-      is_active INTEGER DEFAULT 1,
+      is_active INTEGER DEFAULT 1 CHECK(is_active IN (0, 1)),
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -22,7 +32,7 @@ function initDatabase() {
       member_id INTEGER NOT NULL,
       report_date DATE NOT NULL,
       confirmed_at DATETIME,
-      status TEXT DEFAULT 'missed',
+      status TEXT DEFAULT 'missed' CHECK(status IN ('missed', 'confirmed')),
       FOREIGN KEY (member_id) REFERENCES members(id),
       UNIQUE(member_id, report_date)
     );
