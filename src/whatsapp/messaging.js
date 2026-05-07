@@ -26,7 +26,9 @@ function getMessageText(msg) {
 }
 
 function getSenderNumber(msg) {
-  return msg.key.remoteJid?.split('@')[0] || null;
+  // participantPn = phone number; fallback to participant (LID), then remoteJid (DM)
+  const jid = msg.key.participantPn || msg.key.participant || msg.key.remoteJid;
+  return jid?.split('@')[0] || null;
 }
 
 function isGroupMessage(msg) {

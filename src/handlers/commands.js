@@ -16,7 +16,8 @@ function isAdmin(sender) {
 
 function handleCommand(db, msg) {
   const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || '';
-  const sender = msg.key.remoteJid?.split('@')[0] || '';
+  // participantPn = phone number even when WA uses LID-based participant JID
+  const sender = (msg.key.participantPn || msg.key.participant || msg.key.remoteJid)?.split('@')[0] || '';
 
   if (!text.startsWith('!')) return;
   if (!isAdmin(sender)) {

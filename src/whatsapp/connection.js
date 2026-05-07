@@ -1,23 +1,15 @@
 const {
   default: makeWASocket,
   DisconnectReason,
-  useMultiFileAuthState
+  useMultiFileAuthState,
+  fetchLatestBaileysVersion
 } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode-terminal');
+const pino = require('pino');
 const logger = require('../utils/logger');
 
-// Baileys requires Pino-compatible logger (trace/debug/info/warn/error/fatal).
-// Winston lacks trace — use a silent adapter that only forwards warn/error.
-const baileysLogger = {
-  level: 'silent',
-  trace: () => {},
-  debug: () => {},
-  info: () => {},
-  warn: (msg) => logger.warn('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
-  error: (msg) => logger.error('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
-  fatal: (msg) => logger.error('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
-  child: () => baileysLogger
-};
+// Use real Pino (Baileys' native logger) at silent level — no output but all methods present.
+const baileysLogger = pino({ level: 'silent' });
 
 let sock = null;
 let qrCallback = null;
@@ -26,8 +18,11 @@ async function connectWhatsApp(onQr = null, onMessage = null) {
   qrCallback = onQr;
 
   const { state, saveCreds } = await useMultiFileAuthState('./data/auth');
+  const { version } = await fetchLatestBaileysVersion();
+  logger.info('Using WA version: %s', version.join('.'));
 
   sock = makeWASocket({
+    version,
     auth: state,
     logger: baileysLogger
   });
@@ -36,6 +31,10 @@ async function connectWhatsApp(onQr = null, onMessage = null) {
 
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect, qr } = update;
+
+    logger.info('connection.update keys: %s', Object.keys(update).join(', '));
+    if (connection) logger.info('connection state: %s', connection);
+    if (lastDisconnect?.error) logger.info('disconnect error: %s | statusCode: %s | output: %s', lastDisconnect.error.message, lastDisconnect.error?.output?.statusCode, JSON.stringify(lastDisconnect.error?.output));
 
     if (qr) {
       qrcode.generate(qr, { small: true });
