@@ -3,7 +3,21 @@ const {
   DisconnectReason,
   useMultiFileAuthState
 } = require('@whiskeysockets/baileys');
+const qrcode = require('qrcode-terminal');
 const logger = require('../utils/logger');
+
+// Baileys requires Pino-compatible logger (trace/debug/info/warn/error/fatal).
+// Winston lacks trace — use a silent adapter that only forwards warn/error.
+const baileysLogger = {
+  level: 'silent',
+  trace: () => {},
+  debug: () => {},
+  info: () => {},
+  warn: (msg) => logger.warn('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
+  error: (msg) => logger.error('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
+  fatal: (msg) => logger.error('[baileys] %s', typeof msg === 'object' ? JSON.stringify(msg) : msg),
+  child: () => baileysLogger
+};
 
 let sock = null;
 let qrCallback = null;
@@ -15,8 +29,7 @@ async function connectWhatsApp(onQr = null, onMessage = null) {
 
   sock = makeWASocket({
     auth: state,
-    printQRInTerminal: true,
-    logger: logger.child({ module: 'baileys' })
+    logger: baileysLogger
   });
 
   sock.ev.on('creds.update', saveCreds);
@@ -24,8 +37,10 @@ async function connectWhatsApp(onQr = null, onMessage = null) {
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect, qr } = update;
 
-    if (qr && qrCallback) {
-      qrCallback(qr);
+    if (qr) {
+      qrcode.generate(qr, { small: true });
+      logger.info('QR code generated — scan with WhatsApp');
+      if (qrCallback) qrCallback(qr);
     }
 
     if (connection === 'close') {
