@@ -3,13 +3,12 @@ const path = require('path');
 const fs = require('fs');
 const logger = require('../utils/logger');
 
-const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), 'data', 'bot.db');
-
-function initDatabase() {
-  const dataDir = path.dirname(DB_PATH);
+function initDatabase(dbPath) {
+  const finalPath = dbPath || process.env.DB_PATH || path.join(process.cwd(), 'data', 'bot.db');
+  const dataDir = path.dirname(finalPath);
   fs.mkdirSync(dataDir, { recursive: true });
 
-  const db = new Database(DB_PATH);
+  const db = new Database(finalPath);
 
   const journalMode = db.pragma('journal_mode = WAL', { simple: true });
   if (journalMode !== 'wal') {
@@ -38,7 +37,7 @@ function initDatabase() {
     );
   `);
 
-  logger.info('Database initialized at %s', DB_PATH);
+  logger.info('Database initialized at %s', finalPath);
   return db;
 }
 

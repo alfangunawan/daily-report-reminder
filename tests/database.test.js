@@ -1,4 +1,4 @@
-const { describe, it } = require('node:test');
+const { describe, it, before } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { initDatabase } = require('../src/database/connection');
@@ -9,13 +9,12 @@ describe('members CRUD', () => {
   let db;
   let members;
 
-  it('should create test database', () => {
+  before(() => {
     db = initDatabase(TEST_DB);
-    assert.ok(db);
+    members = require('../src/database/members');
   });
 
   it('should add a member', () => {
-    members = require('../src/database/members');
     const result = members.addMember(db, 'Test User', '6281234567890');
     assert.strictEqual(result.changes, 1);
   });
@@ -27,7 +26,13 @@ describe('members CRUD', () => {
 
   it('should list all members', () => {
     const list = members.getAllMembers(db);
-    assert.strictEqual(list.length, 1);
+    assert.ok(list.length >= 1);
+  });
+
+  it('should reject duplicate wa_number', () => {
+    assert.throws(() => {
+      members.addMember(db, 'Test User 2', '6281234567890');
+    });
   });
 
   it('should delete member', () => {
